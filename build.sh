@@ -478,12 +478,21 @@ inject_istore_feed() {
     else
         echo "==> iStore: feed 已存在"
     fi
+    # 装整个 istore feed，避免 taskd / luci-lib-taskd / luci-lib-xterm 漏链
     ( cd "$build" \
       && ./scripts/feeds update istore \
-      && ./scripts/feeds install -d y -p istore luci-app-store ) \
+      && ./scripts/feeds install -a -p istore ) \
       || { echo "!! iStore: feed 安装失败"; return 1; }
-    ls -d "$build/package/feeds/istore/luci-app-store" 2>/dev/null \
-      && echo "==> iStore: luci-app-store 已链接进 package/feeds"
+    local miss=0
+    for d in luci-app-store taskd luci-lib-taskd luci-lib-xterm; do
+        if [ -d "$build/package/feeds/istore/$d" ]; then
+            echo "    OK   package/feeds/istore/$d"
+        else
+            echo "    MISS package/feeds/istore/$d"
+            miss=$((miss+1))
+        fi
+    done
+    [ "$miss" -eq 0 ] && echo "==> iStore: 4 个包已链接进 package/feeds"
 }
 inject_istore_feed
 
