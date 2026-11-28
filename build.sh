@@ -468,6 +468,25 @@ fi
 
 "$BASE_PATH/update.sh" "$REPO_URL" "$REPO_BRANCH" "$BUILD_DIR" "$COMMIT_HASH"
 
+# ---- iStore 软件中心集成（istoreos/istore）----
+inject_istore_feed() {
+    local build="$BASE_PATH/../$BUILD_DIR"
+    [ -d "$build" ] || { echo "!! iStore: 构建目录不存在，跳过"; return 0; }
+    if ! grep -q "^src-git istore" "$build/feeds.conf.default" 2>/dev/null; then
+        echo 'src-git istore https://github.com/linkease/istore;main' >> "$build/feeds.conf.default"
+        echo "==> iStore: 已追加 feed"
+    else
+        echo "==> iStore: feed 已存在"
+    fi
+    ( cd "$build" \
+      && ./scripts/feeds update istore \
+      && ./scripts/feeds install -d y -p istore luci-app-store ) \
+      || { echo "!! iStore: feed 安装失败"; return 1; }
+    ls -d "$build/package/feeds/istore/luci-app-store" 2>/dev/null \
+      && echo "==> iStore: luci-app-store 已链接进 package/feeds"
+}
+inject_istore_feed
+
 apply_config
 print_config_fragment_summary
 remove_uhttpd_dependency
